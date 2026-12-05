@@ -1,0 +1,6 @@
+{
+  "expected_precision": 0.99,
+  "expected_recall": 0.94,
+  "expected_f1": 0.96,
+  "how_you_measured": "3-fold cross-validation over the 2,500 A rows in sample_key.csv, folds split by A row so no row is ever in both train and test. In each fold the complete two-stage model was fit only on the other folds: stage 1 on the training rows, and stage 2 on out-of-fold stage-1 scores (inner 3-fold, grouped by A row) so it never sees in-sample scores. The decision threshold was then chosen on the other folds' predictions and applied to the held-out fold. Summed over folds: 1,549 true positives, 21 false positives; precision 0.987, recall 0.939, F1 0.962. FN counts every key pair, including the 58 of 1,649 that blocking cannot reach (mostly renamed companies with no shared name or date), so recall is not inflated. Choosing the threshold on the same predictions gives F1 0.963, so threshold selection adds about 0.001. Fitting on all rows and scoring them gives F1 0.966, which is not the honest figure. Caveats: the sample may differ from the hidden files, and noise patterns not present here (other languages, other typo types) would lower recall; I did not test that. For comparison, a simpler name-similarity matcher with forced one-to-one assignment scored F1 0.70 on the same sample."
+}

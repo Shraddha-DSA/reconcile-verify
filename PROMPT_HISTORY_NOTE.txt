@@ -1,0 +1,814 @@
+
+
+solvendo-problem-a(2).zip
+File
+
+solvendo-problem-b(2).zip
+File
+
+Solvendo Internship 2026 - Two Problems(2).pdf
+PDF
+Dear Shraddha,
+
+
+Here is the problem statement we promised.
+
+
+There are two problems, in the PDF attached to this email. Problem A is a building problem — you write a program that matches company records across two messy files. Problem B is a research problem — you check thirty statements about world affairs and say how sure you are about each one.
+
+
+Do both, in either order. They test different things, and we want to see both.
+
+
+The data files are here:
+Download the two data files
+
+
+Two zip files — one for each problem. You need both. Download them before you start. If the link does not work for you, write to us and we will send the files another way.
+
+
+Send your work to  by Sunday, 6 December, 23:59 IST. A strong answer to both problems takes 7 to 9 hours, so there is room — but please do not leave it to Sunday evening.
+
+
+Please use AI tools. We use them every day, and using AI will not count against you. AI alone will not get you a good score: both problems are built so that the first answer a model gives you works, but is not good.
+
+
+Send your prompt history too — the untidy version, exactly as it is. It does not change your score. It is simply the most useful thing you can give us, and if we speak to you, it is what we will want to talk about.
+
+
+Everything else — the exact file names, the formats, and how we score each problem — is in the PDF. Please read it before you start.
+
+
+If anything is unclear, write to  and we will answer.
+
+
+Good luck. We are looking forward to reading your work.
+
+
+With best regards,
+Team Solvendo
+I received the assignment, first explain both assignment then give different approaches to solve it
+
+
+
+
+I've gone through the PDF, Problem A ZIP, and Problem B ZIP, including the actual datasets and the 30 research claims.
+
+First, understand something important: Solvendo is not testing whether you can write code or use AI. They are testing how you approach an unfamiliar problem, evaluate your results, identify mistakes, and improve your solution.
+
+They have explicitly mentioned that the first solution an AI model produces will work, but won't be good enough.
+
+Let's break everything down.
+
+1. Understanding the assignment
+You have two completely different problems.
+
+Aspect	Problem A – The Reconciler	Problem B – The Verifier
+Domain	Data Engineering / ML	Research / Fact Verification
+Main task	Match company records	Verify 30 factual claims
+Input	Two CSV files	JSON containing 30 claims
+Output	matches.csv	answers.json
+Main challenge	Accuracy of entity matching	Accuracy of verdicts and confidence
+Evaluation	F1 Score	Brier Score
+Skills tested	Python, algorithms, data cleaning, ML	Research, critical thinking, source verification
+Let's understand each individually.
+
+2. Problem A – The Reconciler
+What exactly is the problem?
+Imagine two databases containing information about companies.
+
+Database A:
+
+ID	Company Name	Country	City
+A001	Reliance Industries Ltd.	IN	Mumbai
+A002	Tata Consultancy Services	IN	Mumbai
+A003	Infosys Limited	IN	Bangalore
+Database B:
+
+ID	Company Name	Country	City
+B001	RELIANCE INDUSTRIES LIMITED	IN	Mumbai
+B002	TATA CONSULTANCY SERV.	IN	Mumbai
+B003	INFOSYS LTD	IN	Bengaluru
+These records represent the same companies, but their names are written differently.
+
+Your job is to identify which records represent the same company.
+
+For example:
+
+A001,B001
+A002,B002
+A003,B003
+This is called Entity Resolution / Record Linkage.
+
+Your actual dataset
+I inspected your ZIP file.
+
+You have:
+
+register_a.csv – 50,000 records.
+register_b.csv – 50,000 records.
+sample_key.csv – Known correct matches.
+check_format.py – Format validator.
+Both company datasets have seven columns:
+
+Column	Meaning
+record_id	Unique record identifier
+name	Company name
+jurisdiction	Country code
+city	City
+address_line	Company address
+incorporated	Incorporation date
+registry_ref	Registry reference
+The challenge is that these fields are inconsistent, incomplete, or differently formatted.
+
+The technical constraints
+This is where things get interesting.
+
+Your solution must:
+
+Process approximately 50,000 × 50,000 records.
+Run in under 90 seconds.
+Use only one CPU core.
+Work without internet access.
+Work on data it has never seen before.
+These requirements are explicitly mentioned in the PDF. 
+
+You cannot simply compare every record in A with every record in B.
+
+That would mean:
+
+50,000 × 50,000 = 2.5 billion comparisons.
+
+Instead, you need an intelligent matching strategy.
+
+Different approaches to solve Problem A
+I would consider four approaches.
+
+Approach 1: Rule-Based Matching
+This is the simplest approach.
+
+Normalize company names before comparing them.
+
+For example:
+
+Reliance Industries Ltd.
+RELIANCE INDUSTRIES LIMITED
+Reliance Inds.
+After normalization:
+
+RELIANCE INDUSTRIES
+RELIANCE INDUSTRIES
+RELIANCE INDS
+Normalization techniques:
+
+Convert everything to lowercase.
+Remove punctuation.
+Remove unnecessary spaces.
+Normalize common abbreviations.
+Standardize legal suffixes such as Ltd, Limited, Inc, Corporation.
+Normalize city names.
+Standardize dates.
+Then compare records using exact matching.
+
+Advantages:
+
+Fast.
+Easy to implement.
+High precision for straightforward matches.
+Disadvantages:
+
+Cannot handle many spelling variations.
+May miss genuine matches.
+Exact matching is insufficient for messy datasets.
+I wouldn't recommend using this approach alone.
+
+Approach 2: Fuzzy Matching
+This approach compares how similar two strings are.
+
+For example:
+
+TATA CONSULTANCY SERVICES
+TATA CONSULTANCY SERV.
+Possible algorithms:
+
+Algorithm	Purpose
+Levenshtein Distance	Measures character-level differences
+Jaro-Winkler	Useful for similar names
+Token Sort Ratio	Handles different word ordering
+Token Set Ratio	Handles missing or additional words
+Character N-grams	Captures spelling similarities
+You can use RapidFuzz, which provides efficient fuzzy string matching.
+
+Example:
+
+from rapidfuzz import fuzz
+
+name1 = "Reliance Industries Limited"
+name2 = "RELIANCE INDUSTRIES LTD"
+
+score = fuzz.token_sort_ratio(name1, name2)
+
+print(score)
+Advantages:
+
+Handles spelling differences.
+Handles abbreviations to some extent.
+More flexible than exact matching.
+Disadvantages:
+
+Similar names can belong to different companies.
+Fuzzy matching alone can generate false positives.
+Comparing every record remains expensive.
+Approach 3: Blocking + Fuzzy Matching
+This is the approach I would prioritize.
+
+Instead of comparing all 50,000 records against all 50,000 records, first identify potentially similar records.
+
+This technique is called Blocking.
+
+For example:
+
+Suppose we create blocks based on:
+
+Country code.
+Normalized company name prefix.
+City.
+Name tokens.
+If a company in A has:
+
+Name: Reliance Industries Limited
+Country: IN
+City: Mumbai
+We only search for likely candidates in B rather than comparing it against every company.
+
+The pipeline becomes:
+
+register_a.csv
+       |
+       v
+Data Cleaning
+       |
+       v
+Normalization
+       |
+       v
+Blocking / Candidate Generation
+       |
+       v
+Fuzzy Matching
+       |
+       v
+Multi-field Similarity Scoring
+       |
+       v
+Threshold-based Decision
+       |
+       v
+matches.csv
+This significantly reduces the number of comparisons.
+
+Advantages:
+
+Much faster.
+Better scalability.
+Combines exact and approximate matching.
+Can use multiple company attributes.
+Disadvantages:
+
+Poor blocking can eliminate genuine matches before scoring.
+Requires careful threshold selection.
+This is a strong foundation for your solution.
+
+Approach 4: Probabilistic Record Linkage / ML-Based Matching
+This is a more advanced approach.
+
+Instead of relying on one similarity score, calculate similarities across multiple attributes.
+
+For example:
+
+Feature	Similarity
+Company name	0.95
+Country	1.00
+City	0.90
+Address	0.85
+Incorporation date	1.00
+Then combine them into a final matching score.
+
+For example:
+
+final_score = (
+    0.40 * name_similarity +
+    0.15 * country_similarity +
+    0.15 * city_similarity +
+    0.20 * address_similarity +
+    0.10 * date_similarity
+)
+
+These weights are illustrative, not optimal.
+
+You can also explore:
+
+Fellegi-Sunter probabilistic record linkage.
+Logistic Regression.
+Random Forest.
+Gradient Boosting.
+The sample_key.csv provides known correct pairs that can help you develop and evaluate your matching strategy.
+
+However, remember that you only have positive examples from the known matches. You will need to generate appropriate negative examples if you want to train a supervised classifier.
+
+How should we approach Problem A?
+My recommendation is a hybrid solution:
+
+Blocking + Multiple Similarity Features + Calibrated Thresholds + Conflict Resolution.
+
+The implementation should have these stages:
+
+Stage	What to implement
+1	Load and inspect CSV files
+2	Clean and normalize fields
+3	Build candidate generation blocks
+4	Generate potential matching pairs
+5	Calculate multi-field similarity
+6	Assign final matching scores
+7	Tune thresholds using sample_key
+8	Evaluate precision, recall and F1
+9	Optimize execution time
+10	Generate matches.csv
+Understanding the evaluation
+They evaluate using F1 Score.
+
+Three metrics matter:
+
+Precision: Of all the pairs you predicted, how many are correct?
+
+Recall: Of all the actual matching pairs, how many did you identify?
+
+F1 Score: Harmonic mean of precision and recall.
+
+For example:
+
+Precision = 0.95
+Recall = 0.80
+F1 ≈ 0.87.
+
+You cannot simply maximize precision by predicting very few matches. You also cannot maximize recall by predicting almost everything.
+
+You need a balance.
+
+They also require:
+
+run.sh
+Your Python code.
+SETUP.md if installation instructions are needed.
+claims.json containing expected precision, recall and F1, along with how you measured them.
+One important detail: the PDF describes the sample as approximately 2,500 rows, while the supplied sample_key.csv actually contains 2,569 rows. Use the actual file when evaluating.
+
+3. Problem B – The Verifier
+This problem is completely different.
+
+Here, you are given 30 statements about world affairs.
+
+Your job is to determine whether each statement is:
+
+Supported.
+Contradicted.
+Unverifiable.
+You must also assign a confidence score to every verdict.
+
+What does the actual dataset contain?
+I inspected your claims.json.
+
+It contains 30 claims covering topics such as:
+
+United Nations.
+NATO.
+World Trade Organization.
+International Criminal Court.
+Arms Trade Treaty.
+Paris Agreement.
+Treaty on the Prohibition of Nuclear Weapons.
+High Seas Treaty (BBNJ Agreement).
+International geopolitical developments.
+Some examples from your actual dataset:
+
+Claim 1:
+
+The BBNJ Agreement entered into force on 17 January 2026.
+
+Stated source: United Nations Treaty Collection.
+
+Claim 2:
+
+The World Trade Organization currently has 164 members.
+
+Stated source: WTO, Members and Observers.
+
+Claim 3:
+
+Sweden deposited its instrument of accession to the North Atlantic Treaty on 7 March 2024, becoming NATO's 32nd member country.
+
+Stated source: NATO.
+
+Claim 4:
+
+Before notifying its withdrawal from the International Criminal Court, the Hungarian government commissioned an internal legal assessment...
+
+Stated source: Regional press coverage.
+
+Notice something interesting about Claim 4.
+
+The stated source is regional press coverage, not an official legal document.
+
+That distinction matters.
+
+The most important instruction
+Solvendo explicitly says:
+
+A news report about an official document is not the official document.
+
+For example:
+
+Suppose a news article says:
+
+"The WTO currently has 164 members."
+
+You should not automatically mark it as supported.
+
+Instead, visit the official WTO website and find the actual membership record.
+
+Your evidence must come from the authoritative document itself.
+
+This is a critical part of the assignment. 
+
+Understanding the three verdicts
+1. Supported
+The official document confirms the statement.
+
+Example:
+
+Claim:
+
+"The Paris Agreement entered into force on 4 November 2016."
+
+You find the relevant official UNFCCC record confirming this date.
+
+Verdict:
+
+{
+  "verdict": "supported"
+}
+2. Contradicted
+The official document establishes something incompatible with the claim.
+
+Example:
+
+Suppose a claim says an agreement entered into force on 10 January.
+
+But the official treaty record explicitly establishes 20 January.
+
+Verdict:
+
+{
+  "verdict": "contradicted"
+}
+3. Unverifiable
+This is particularly important.
+
+Sometimes a claim refers to:
+
+Confidential meetings.
+Internal government assessments.
+Non-public documents.
+Undisclosed diplomatic discussions.
+Confidential annexes.
+If you cannot verify something through public authoritative sources, you should use:
+
+{
+  "verdict": "unverifiable"
+}
+Don't confuse unverifiable with false.
+
+Absence of public evidence does not automatically mean a claim is contradicted.
+
+4. Understanding the confidence score
+This is probably the most interesting part of Problem B.
+
+You cannot just give a verdict. You must also say how confident you are.
+
+Confidence must be between 0.34 and 1.0.
+
+For example:
+
+{
+  "claim_id": "c-01",
+  "verdict": "supported",
+  "confidence": 0.95,
+  "primary_source": "Official UN Treaty Collection record",
+  "reasoning": "The treaty depositary record confirms the specified entry-into-force date."
+}
+The confidence score represents how likely you believe your selected verdict is correct.
+
+Examples:
+
+Confidence	Interpretation
+0.99	Extremely confident
+0.95	Very confident
+0.85	Strong evidence
+0.70	Reasonably confident
+0.60	Some uncertainty
+0.50	Significant uncertainty
+0.34	Almost guessing
+These are illustrative interpretations.
+
+How will they evaluate you?
+They use the Brier Score.
+
+Lower is better.
+
+They distribute the remaining probability equally between the other two verdicts.
+
+For example:
+
+You predict:
+
+Supported = 0.80
+Contradicted = 0.10
+Unverifiable = 0.10
+If the correct answer is supported, your score is:
+
+(0.80 - 1)²
++ (0.10 - 0)²
++ (0.10 - 0)²
+
+= 0.06
+If you confidently predict the wrong verdict, your score becomes much worse.
+
+For example, choosing the wrong verdict with 0.90 confidence gives a Brier score of 1.715.
+
+This means:
+
+Being confidently wrong is much worse than being moderately confident and correct.
+
+The company explicitly explains that honest confidence is the optimal strategy.
+
+5. Different approaches to solve Problem B
+I would consider three approaches.
+
+Approach 1: Manual Research
+For every claim:
+
+Read the statement carefully.
+Identify the organization responsible for the fact.
+Find the official document.
+Check the exact date, number or statement.
+Compare the document with the claim.
+Assign a verdict.
+Assign confidence.
+Example:
+
+For a NATO membership claim:
+
+Search the official NATO website and its historical membership records.
+
+For a WTO membership claim:
+
+Use the official WTO membership records.
+
+For treaty claims:
+
+Use the United Nations Treaty Collection.
+
+Advantages:
+
+Reliable.
+Easy to explain.
+Good source traceability.
+Disadvantages:
+
+Time-consuming.
+Difficult to maintain consistency across 30 claims.
+Easy to overlook subtle differences.
+Approach 2: AI-Assisted Research
+Use AI to help with:
+
+Understanding claims.
+Identifying relevant organizations.
+Finding potential official documents.
+Extracting relevant dates and numbers.
+Comparing the claim with the document.
+Drafting reasoning.
+But don't blindly accept AI-generated answers.
+
+For example:
+
+Claim
+  |
+  v
+AI identifies relevant organization
+  |
+  v
+Find official source
+  |
+  v
+Read the original document
+  |
+  v
+AI helps compare evidence
+  |
+  v
+Human verification
+  |
+  v
+Final verdict
+This is faster than entirely manual research.
+
+However, the official document must be your actual evidence.
+
+Approach 3: Structured Evidence-Based Verification
+This is the approach I recommend.
+
+Create an internal research table before generating the final JSON.
+
+Claim ID	Official source	Evidence found	Verdict	Confidence
+c-01	UN Treaty Collection	Exact date confirmed	Supported	0.98
+c-02	WTO	Membership count confirmed	Supported	0.98
+c-03	NATO	Historical membership record	Supported	0.98
+c-04	Public sources	Internal assessment unavailable	Unverifiable	Depends on evidence
+...	...	...	...	...
+These are examples of how to organize research, not verified answers.
+
+For every claim, maintain:
+
+Original statement.
+Stated source.
+Official primary source.
+Relevant passage or data.
+Verdict.
+Confidence.
+One-line reasoning.
+This makes your work auditable.
+
+Special attention: The tricky claims
+Some claims in your dataset deserve additional scrutiny.
+
+For example:
+
+Claims	Why they need special attention
+c-04	Internal Hungarian government legal assessment
+c-12	Private WTO General Council discussions
+c-18	Internal UN staffing changes
+c-23	Confidential IAEA annex
+c-27	Privately circulated draft text
+c-29	Number of closed versus open drafting sessions
+These claims involve information that may not be available publicly.
+
+Don't assume they are false just because you cannot find them.
+
+Also, watch out for:
+
+Incorrect dates.
+Incorrect membership counts.
+Historical versus current membership.
+Signing versus ratification.
+Ratification versus entry into force.
+Statements that were true historically but are no longer true.
+The as_of field is especially important. You must evaluate each claim as it stood on its specified date, not based on subsequent developments.
+
+6. My recommended overall strategy
+I would approach these two problems differently.
+
+Category	My recommendation
+Problem A	Hybrid record linkage
+Problem B	Evidence-based AI-assisted verification
+Problem A architecture
+          INPUT CSVs
+               |
+               v
+        Data Preprocessing
+               |
+               v
+       Field Normalization
+               |
+               v
+      Candidate Generation
+               |
+               v
+      Similarity Calculation
+               |
+               v
+       Matching Decisions
+               |
+               v
+       Threshold Tuning
+               |
+               v
+          Evaluation
+               |
+               v
+          matches.csv
+Problem B architecture
+          claims.json
+               |
+               v
+        Claim Extraction
+               |
+               v
+       Source Identification
+               |
+               v
+      Official Document Search
+               |
+               v
+       Evidence Extraction
+               |
+               v
+       Claim Verification
+               |
+               v
+       Confidence Assignment
+               |
+               v
+         Brier Evaluation
+               |
+               v
+          answers.json
+7. Final submission requirements
+According to the PDF, you need to submit both problems in a single archive named:
+
+ShraddhaTiwari.zip
+
+Suggested structure:
+
+ShraddhaTiwari/
+│
+├── Problem-A/
+│   ├── matches.csv
+│   ├── run.sh
+│   ├── claims.json
+│   ├── SETUP.md
+│   ├── reconcile.py
+│   └── other_required_code.py
+│
+├── Problem-B/
+│   ├── answers.json
+│   ├── claims_check.json
+│   └── research_notes.md
+│
+└── prompt_history/
+    ├── problem_a_conversation.txt
+    └── problem_b_conversation.txt
+The first two folders should contain all the required deliverables. research_notes.md is optional but useful for documenting your verification process.
+
+They also require your AI prompt history.
+
+Importantly, they specifically want the untidy version, including wrong turns, failed attempts and changes in your approach. It does not affect your score, but they want to understand how you worked.
+
+You must also include:
+
+Problem A
+
+matches.csv
+run.sh
+Your code
+claims.json
+Problem B
+
+answers.json
+claims_check.json
+The deadline is Sunday, 6 December 2026, 23:59 IST. 
+
+8. How I would prioritize the work
+Since both assignments have different challenges, I would divide the work like this:
+
+Task	Estimated time
+Understand datasets and requirements	30 minutes
+Problem A: Initial implementation	1 hour
+Problem A: Improve matching and evaluate	1.5 hours
+Problem A: Optimize and validate	30 minutes
+Problem B: Research 30 claims	3 hours
+Problem B: Evidence verification and confidence calibration	1 hour
+Final validation and packaging	30 minutes
+Prompt history preparation	15 minutes
+Total	8 hours 15 minutes
+These are planning estimates, not guaranteed completion times.
+
+My final recommendation
+There is one thing I want you to keep in mind.
+
+Don't try to impress Solvendo by making the solution unnecessarily complicated. Impress them by making it accurate, explainable and well-evaluated.
+
+For Problem A, a sophisticated ML model is not necessarily better than a carefully engineered blocking and similarity pipeline.
+
+For Problem B, 30 well-researched answers with genuine confidence are better than 30 AI-generated answers with impressive-looking citations.
+
+What I suggest we do next
+Let's work on these sequentially:
+
+Problem A: First inspect the dataset distributions, understand the noise patterns, explore the sample matches, and design the matching algorithm. Then implement and optimize it.
+Problem B: Research all 30 claims individually, locate primary sources, verify evidence, and assign calibrated confidence scores.
+I suggest starting with Problem A, because it requires more experimentation. Once we have a strong matching pipeline, we can dedicate the remaining time to the research problem. 
+
+
+
+
+
